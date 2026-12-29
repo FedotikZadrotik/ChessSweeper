@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f8">
+<title>ChessSweeper</title>
+<script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+<style>
+:root{color-scheme:light;--bg:#f3f5f8;--panel:#fff;--text:#202938;--muted:#697586;--line:#dce2e9;--accent:#426bce;--accent2:#e7edfb;--cell1:#e9edf2;--cell2:#d5dce5;--closed:#aeb9c8;--closed2:#98a6b8;--opened:#f8fafc;--danger:#d94c4c;--shadow:0 8px 28px #1c2c4412}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);touch-action:none}
+body.dark{color-scheme:dark;--bg:#111820;--panel:#1a2530;--text:#edf2f7;--muted:#a3afbd;--line:#334252;--accent:#8baaff;--accent2:#293b5e;--cell1:#263442;--cell2:#202d39;--closed:#526477;--closed2:#435466;--opened:#17222c;--danger:#ff7474;--shadow:0 8px 28px #0005}
+.app{height:100%;height:var(--tg-viewport-stable-height, 100dvh);display:flex;flex-direction:column;max-width:900px;margin:auto;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 4px 2px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}.logo{width:42px;height:42px;border-radius:13px;background:var(--accent2);display:grid;place-items:center;font-size:27px;color:var(--accent)}
+h1{font-size:20px;line-height:1.1;margin:0;letter-spacing:-.5px}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.iconbtn,.btn,.select{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;min-height:40px;padding:0 12px;font:inherit;font-size:13px;font-weight:650}
+.iconbtn{width:42px;padding:0;font-size:18px}.controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.select{flex:1;min-width:95px;appearance:none;padding-right:25px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 17px,calc(100% - 9px) 17px;background-size:4px 4px;background-repeat:no-repeat}
+.stats{display:flex;gap:8px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 11px;flex:1;min-width:0}.stat small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}.stat strong{font-size:17px;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:7px}.btn{flex:1}.actions .btn:last-child{flex:0 0 142px;white-space:nowrap}.btn.primary{background:var(--accent);border-color:var(--accent);color:white}.btn.active{background:var(--accent2);border-color:var(--accent);color:var(--accent)}
+.board-wrap{position:relative;flex:1;min-height:150px;background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:var(--shadow)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hint{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:10px;color:var(--muted);pointer-events:none;backdrop-filter:blur(8px)}
+.legend{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.legend-head{width:100%;border:0;background:none;color:var(--text);display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font:inherit;font-size:12px;font-weight:700}
+.legend-items{display:flex;justify-content:space-around;gap:4px;padding:0 8px 10px}.legend-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}.piece{font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:21px;color:var(--text)}
+.status{font-size:12px;color:var(--muted);text-align:center;min-height:17px;padding-bottom:3px}
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#10182099;z-index:5;padding:20px}.modal.show{display:flex}.dialog{width:min(320px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center;box-shadow:var(--shadow)}.dialog .big{font-size:40px}.dialog h2{margin:8px 0 5px;font-size:21px}.dialog p{margin:0 0 16px;color:var(--muted);font-size:13px}
+@media(min-width:650px){.app{padding-left:22px;padding-right:22px}.controls{flex-wrap:nowrap}.board-wrap{max-height:calc(100vh - 270px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><div class="logo">♞</div><div><h1>ChessSweeper</h1><div class="sub">Сапёр с шахматным характером</div></div></div><button class="iconbtn" id="themeBtn" aria-label="Сменить тему" title="Сменить тему">☾</button></header>
+<div class="controls">
+<select class="select" id="size"><option value="10">Маленькое · 10×10</option><option value="15" selected>Среднее · 15×15</option><option value="30">Большое · 30×30</option></select>
+<select class="select" id="difficulty"><option value="15">Лёгкий · 15%</option><option value="30" selected>Средний · 30%</option><option value="45">Сложный · 45%</option></select>
+</div>
+<div class="stats">
+<div class="stat"><small>ОСТАЛОСЬ МИН</small><strong id="mineCount">—</strong></div>
+<div class="stat"><small>ОТКРЫТО КЛЕТОК</small><strong id="openedCount">0</strong></div>
+<div class="stat"><small>ПОЛЕ</small><strong id="fieldLabel">15×15</strong></div>
+</div>
+<div class="actions"><button class="btn primary" id="restart">↻ Начать заново</button><button class="btn" id="flagMode">♠ Лопата</button></div>
+<div class="board-wrap" id="boardWrap"><canvas id="board" aria-label="Игровое поле ChessSweeper"></canvas><div class="hint">Перетаскивай поле · щипок для масштаба</div>
+<div class="modal" id="modal"><div class="dialog"><div class="big" id="modalIcon">♟</div><h2 id="modalTitle">Игра окончена</h2><p id="modalText"></p><button class="btn primary" id="modalRestart">Сыграть ещё</button></div></div>
+</div>
+<div class="legend"><button class="legend-head" id="legendToggle"><span>♜ Шпаргалка по фигурам</span><span id="legendArrow">⌃</span></button><div class="legend-items" id="legendItems">
+<div class="legend-item"><span class="piece">♟</span><span>1</span></div><div class="legend-item"><span class="piece">♞</span><span>2</span></div><div class="legend-item"><span class="piece">♝</span><span>3</span></div><div class="legend-item"><span class="piece">♜</span><span>4</span></div><div class="legend-item"><span class="piece">♛</span><span>5</span></div><div class="legend-item"><span class="piece">♚</span><span>6</span></div><div class="legend-item"><strong>7–8</strong><span>цифры</span></div>
+</div></div>
+<div class="status" id="status">Первый ход откроет безопасную область 3×3.</div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$('board'),ctx=canvas.getContext('2d'),wrap=$('boardWrap');
+const glyphs=['','♟','♞','♝','♜','♛','♚'];
+let N=15,pct=30,mines=68,grid=[],first=true,ended=false,won=false,flags=0,opened=0,flagMode=false,scale=1,offsetX=0,offsetY=0,base=30,dpr=1;
+let pointers=new Map(),gesture=null,longTimer=null,longTriggered=false;
+const themes={light:{closed:'#aeb9c8',closed2:'#98a6b8',open:'#f8fafc',a:'#e9edf2',b:'#d5dce5',line:'#c4ccd6',text:'#263344',flag:'#d94c4c',mine:'#202938'},dark:{closed:'#526477',closed2:'#435466',open:'#17222c',a:'#263442',b:'#202d39',line:'#354656',text:'#edf2f7',flag:'#ff7474',mine:'#ffb1a8'}};
+let theme='light';
+const tg=window.Telegram?.WebApp;
+if(tg){try{tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();tg.setBackgroundColor('#f3f5f8');tg.setHeaderColor('#f3f5f8')}catch(e){}}
+function totalMines(){return Math.round(N*N*pct/100)}
+function fresh(){N=+ $('size').value;pct=+$('difficulty').value;mines=totalMines();grid=Array.from({length:N},()=>Array.from({length:N},()=>({mine:false,open:false,flag:false,count:0})));first=true;ended=false;won=false;flags=0;opened=0;scale=1;offsetX=0;offsetY=0;flagMode=false;$('flagMode').classList.remove('active');$('flagMode').textContent='♠ Лопата';$('fieldLabel').textContent=N+'×'+N;$('status').textContent='Первый ход откроет безопасную область 3×3.';$('modal').classList.remove('show');updateStats();fit(true);draw()}
+function updateStats(){$('mineCount').textContent=mines-flags;$('openedCount').textContent=opened}
+function placeMines(safeR,safeC){let cells=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(Math.abs(r-safeR)>1||Math.abs(c-safeC)>1)cells.push([r,c]);for(let i=cells.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}for(let i=0;i<mines;i++){let [r,c]=cells[i];grid[r][c].mine=true}for(let r=0;r<N;r++)for(let c=0;c<N;c++){let k=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;let rr=r+dr,cc=c+dc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&grid[rr][cc].mine)k++}grid[r][c].count=k}}
+function openCell(r,c){if(ended||r<0||c<0||r>=N||c>=N)return;let cell=grid[r][c];if(cell.flag)return;if(cell.open){if(cell.count>0)chord(r,c);return}if(first){placeMines(r,c);first=false}if(cell.mine){cell.open=true;ended=true;won=false;for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(grid[y][x].mine)grid[y][x].open=true;showEnd(false);draw();return}
+let stack=[[r,c]];while(stack.length){let [y,x]=stack.pop(),q=grid[y][x];if(q.open||q.flag||q.mine)continue;q.open=true;opened++;if(q.count===0)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let yy=y+dy,xx=x+dx;if(yy>=0&&yy<N&&xx>=0&&xx<N&&!grid[yy][xx].open&&!grid[yy][xx].flag)stack.push([yy,xx])}}
+updateStats();if(opened===N*N-mines){ended=true;won=true;showEnd(true)}draw()}
+function chord(r,c){let q=grid[r][c];if(!q.open||q.count===0||ended)return;let around=[];let marked=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dy&&!dx)continue;let y=r+dy,x=c+dx;if(y<0||x<0||y>=N||x>=N)continue;let n=grid[y][x];if(n.flag)marked++;else if(!n.open)around.push([y,x])}if(marked!==q.count)return;for(const [y,x] of around){if(ended)break;openCell(y,x)}}
+function toggleFlag(r,c){if(ended||r<0||c<0||r>=N||c>=N)return;let q=grid[r][c];if(q.open)return;if(!q.flag&&flags>=mines)return;q.flag=!q.flag;flags+=q.flag?1:-1;updateStats();draw()}
+function showEnd(win){$('modalIcon').textContent=win?'♛':'💥';$('modalTitle').textContent=win?'Победа!':'Попалась мина';$('modalText').textContent=win?'Все безопасные клетки открыты. Отличная партия!':'Ничего, следующая партия будет удачнее.';$('modal').classList.add('show');$('status').textContent=win?'Партия выиграна!':'Игра окончена.'}
+function fit(resetView=false){let rect=wrap.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=Math.max(1,Math.floor(rect.height*dpr));canvas.style.width=rect.width+'px';canvas.style.height=rect.height+'px';base=Math.max(22,Math.min(42,Math.floor(Math.min(rect.width,rect.height)*.075)));if(resetView){let fitScale=Math.min(rect.width/(N*base),rect.height/(N*base));scale=Math.max(.45,Math.min(1.4,fitScale*.92));offsetX=0;offsetY=0}else if(!Number.isFinite(scale)||scale<=0){scale=1}draw()}
+function draw(){if(!ctx)return;let w=canvas.width,h=canvas.height,t=themes[theme];ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle=theme==='dark'?'#131d27':'#eef2f6';ctx.fillRect(0,0,w,h);let cell=base*scale,ox=(w-N*cell)/2+offsetX*dpr,oy=(h-N*cell)/2+offsetY*dpr;ctx.save();ctx.translate(ox,oy);ctx.scale(cell,cell);
+for(let r=0;r<N;r++)for(let c=0;c<N;c++){let q=grid[r][c];ctx.fillStyle=q.open?t.open:((r+c)%2?t.closed:t.closed2);ctx.fillRect(c+.025,r+.025,.95,.95);if(q.open){if(q.mine){ctx.fillStyle=t.flag;ctx.beginPath();ctx.arc(c+.5,r+.5,.29,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold .45px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✹',c+.5,r+.5)}else if(q.count){let glyph=q.count<=6?glyphs[q.count]:String(q.count);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${q.count<=6?'normal':'bold'} ${q.count<=6?.72:.58}px "DejaVu Sans","Segoe UI Symbol",serif`;ctx.lineWidth=.055;ctx.strokeStyle=theme==='light'?'#273342':'#f1f5f9';ctx.fillStyle=theme==='light'?'#fff':'#111820';ctx.strokeText(glyph,c+.5,r+.52);ctx.fillText(glyph,c+.5,r+.52)}}else if(q.flag){ctx.font='.7px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=t.flag;ctx.fillText('⚑',c+.5,r+.52)}}
+ctx.restore();ctx.setTransform(1,0,0,1,0,0)}
+function pos(e){let rect=canvas.getBoundingClientRect();return{x:e.clientX-rect.left,y:e.clientY-rect.top}}
+function cellAt(p){let w=canvas.width,h=canvas.height,cell=base*scale,ox=(w-N*cell)/2+offsetX*dpr,oy=(h-N*cell)/2+offsetY*dpr;let c=Math.floor((p.x*dpr-ox)/cell),r=Math.floor((p.y*dpr-oy)/cell);return{r,c}}
+function pointerDown(e){if($('modal').classList.contains('show'))return;e.preventDefault();canvas.setPointerCapture(e.pointerId);let p=pos(e);pointers.set(e.pointerId,p);if(pointers.size===1){gesture={start:p,last:p,moved:false,id:e.pointerId,button:e.button};longTriggered=false;if(e.pointerType==='touch'&&!flagMode){longTimer=setTimeout(()=>{if(gesture&&!gesture.moved){let a=cellAt(p);toggleFlag(a.r,a.c);longTriggered=true}},520)}}else if(pointers.size===2){clearTimeout(longTimer);let a=[...pointers.values()];gesture={pinch:true,distance:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},scale};}}
+function pointerMove(e){if(!pointers.has(e.pointerId))return;e.preventDefault();let p=pos(e);pointers.set(e.pointerId,p);if(pointers.size===2){let a=[...pointers.values()],dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};if(!gesture||!gesture.pinch)gesture={pinch:true,distance:dist,mid,scale};let ratio=dist/Math.max(1,gesture.distance);scale=Math.max(.45,Math.min(2.7,gesture.scale*ratio));offsetX+=(mid.x-gesture.mid.x);offsetY+=(mid.y-gesture.mid.y);gesture.mid=mid;draw();return}
+if(gesture&&!gesture.pinch){let dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;if(Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>5){gesture.moved=true;clearTimeout(longTimer)}if(gesture.moved){offsetX+=dx;offsetY+=dy;draw()}gesture.last=p}}
+function pointerUp(e){if(!pointers.has(e.pointerId))return;clearTimeout(longTimer);let p=pos(e),g=gesture;pointers.delete(e.pointerId);if(g&&!g.pinch&&pointers.size===0&&!g.moved&&!longTriggered){let a=cellAt(p);if(e.button===2||flagMode)toggleFlag(a.r,a.c);else openCell(a.r,a.c)}if(pointers.size===0)gesture=null;else if(pointers.size===1){let [id,last]=[...pointers.entries()][0];gesture={start:last,last,moved:true,id,button:0}}}
+canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+$('restart').onclick=fresh;$('modalRestart').onclick=fresh;$('size').onchange=fresh;$('difficulty').onchange=fresh;
+$('themeBtn').onclick=()=>{theme=theme==='light'?'dark':'light';document.body.classList.toggle('dark',theme==='dark');$('themeBtn').textContent=theme==='dark'?'☀':'☾';if(tg){try{let c=theme==='dark'?'#111820':'#f3f5f8';tg.setBackgroundColor(c);tg.setHeaderColor(c)}catch(e){}}draw()};
+$('flagMode').onclick=()=>{flagMode=!flagMode;$('flagMode').classList.toggle('active',flagMode);$('flagMode').textContent=flagMode?'⚑ Флажок':'♠ Лопата';$('status').textContent=flagMode?'Режим флажков: нажимай клетки, чтобы отметить мины.':'Режим лопаты: нажимай клетки, чтобы открывать их.'};
+$('legendToggle').onclick=()=>{let el=$('legendItems'),hidden=el.style.display==='none';el.style.display=hidden?'flex':'none';$('legendArrow').textContent=hidden?'⌃':'⌄'};
+new ResizeObserver(()=>fit()).observe(wrap);fresh();
+})();
+</script>
+</body></html>
